@@ -231,6 +231,47 @@ class ChromeExtensionParserTest {
             .containsExactly("https://www.example.com/private/*")
     }
 
+    @Test
+    fun `parseFromDirectory rejects unsupported platform permissions`() {
+        val dir = createTempDirectory(prefix = "chrome-ext-platform-").toFile()
+        try {
+            for (permission in listOf("proxy", "nativeMessaging", "debugger")) {
+                for (field in listOf("permissions", "optional_permissions")) {
+                    File(dir, "manifest.json").writeText(
+                        """{"manifest_version":3,"name":"Platform fixture","version":"1.0",
+                            "$field":["$permission"],"action":{"default_popup":"popup.html"}}"""
+                    )
+                    val result = ChromeExtensionParser.parseFromDirectory(dir)
+                    assertThat(result.isValid).isFalse()
+                    assertThat(result.modules).isEmpty()
+                    assertThat(result.unsupportedPermissions).contains(permission)
+                    assertThat(result.warnings).contains(
+                        "Extension blocked: unsupported platform permissions: $permission"
+                    )
+                }
+            }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `parseFromDirectory accepts basic storage permissions`() {
+        val dir = createTempDirectory(prefix = "chrome-ext-basic-").toFile()
+        try {
+            File(dir, "manifest.json").writeText(
+                """{"manifest_version":3,"name":"Basic fixture","version":"1.0",
+                    "permissions":["storage"],"action":{"default_popup":"popup.html"}}"""
+            )
+            val result = ChromeExtensionParser.parseFromDirectory(dir)
+            assertThat(result.isValid).isTrue()
+            assertThat(result.modules).hasSize(1)
+            assertThat(result.supportedPermissions).contains("storage")
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
     private companion object {
         const val FIXTURE_KEY =
             "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu4wD92pRNqYR4URtq7XxAnR9bWB7" +

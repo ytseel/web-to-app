@@ -35,6 +35,9 @@ object ChromeExtensionParser {
         "browsingData", "fontSettings", "privacy"
     )
 
+    // Do not start extensions that can depend on unsupported platform-wide capabilities.
+    private val BLOCKED_PLATFORM_PERMISSIONS = setOf("proxy", "nativeMessaging", "debugger")
+
     data class ParseResult(
         val extensionName: String,
         val extensionVersion: String,
@@ -458,6 +461,22 @@ object ChromeExtensionParser {
             TAG,
             "Extension permissions: raw=$rawPermissions, supported=$supported, unsupported=$unsupported"
         )
+
+        val blocked = apiPermissions.filter { it in BLOCKED_PLATFORM_PERMISSIONS }.distinct()
+        if (blocked.isNotEmpty()) {
+            warnings.add("Extension blocked: unsupported platform permissions: ${blocked.joinToString()}")
+            return ParseResult(
+                extensionName = extensionName,
+                extensionVersion = extensionVersion,
+                extensionDescription = extensionDescription,
+                modules = emptyList(),
+                isValid = false,
+                warnings = warnings,
+                supportedPermissions = supported,
+                unsupportedPermissions = unsupported,
+                mappedPermissions = mapped
+            )
+        }
 
         val modulesWithPermissions = modules.map { module ->
             module.copy(permissions = (module.permissions + mapped).distinct())

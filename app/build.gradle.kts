@@ -74,7 +74,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.webtoapp"
+        applicationId = "com.ytseel.webtoapp.plus"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 24
 
@@ -105,7 +105,7 @@ android {
             proguardFile("proguard-standard.pro")
         }
         create("gplay") {
-            applicationId = "shiaho.webtoapp"
+            applicationId = "com.ytseel.webtoapp.plus.gplay"
             versionCode = requireNotNull(defaultConfig.versionCode) + 1
         }
     }
